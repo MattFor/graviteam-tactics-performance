@@ -55,8 +55,9 @@ otherwise in some pictures only:
 | High clouds                  | 4 pictures      | The same                                                    |
 | Parts of the low clouds      | 2 pictures      | The same, then all parts are drawn until the clouds are new |
 
-Pictures of a paused battle with this part on and off differ as little as two pictures with it off: the mean difference is
-below 0.00001 of the full brightness. The low clouds move in steps that take twice as many pictures.
+The picture stays almost the same. In a paused battle, two pictures with this part off and on differ by 0.009 % of the full
+brightness (mean of four pairs). Two pictures with the same setting differ by 0.005 %. The low clouds move in steps that take
+twice as many pictures.
 
 ## Free frame rate
 
