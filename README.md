@@ -26,7 +26,7 @@ Measured at 2560x1440 and 60 Hz with an RTX 2070 SUPER, while other programs loa
 | A battle with 209 men        | 28.1 FPS         | 30.5 FPS        |
 | Mius-Front, tanks in a field | 22.5 FPS         | 24.2 FPS        |
 
-How it was measured, and what was not: [docs/measurements.md](docs/measurements.md).
+The counter of the game is enlarged in the picture. How it was measured, and what was not: [docs/measurements.md](docs/measurements.md).
 
 ## Requirements
 
