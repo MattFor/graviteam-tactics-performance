@@ -1,0 +1,72 @@
+#!/bin/sh
+# Plays the saved battle without a window and checks that both parts of the mod work, and that both switch off and on.
+# Needs the modkit and the mod in the game folder, and the modkit's gtctl on PATH or its path in GTCTL.
+# Usage: [GTCTL=PATH] [GT_APP=ID] tests/battle [SCREENSHOT.png]
+set -eu
+gt=${GTCTL:-gtctl}
+trap '"$gt" stop' EXIT
+
+# The number after a word of "performance state". The counts begin again at each call.
+state() { "$gt" cmd performance "$@"; }
+number() { echo "$1" | sed -n "s/.*$2 \([0-9]*\).*/\1/p"; }
+check() { if awk "BEGIN { exit !($2) }"; then echo "ok   $1"; else
+    echo "FAIL $1: $2"
+    failed=1
+fi; }
+failed=0
+
+"$gt" stop
+"$gt" run >/dev/null
+"$gt" wait --engine 'Load time [0-9.]+ seconds' -t 300 >/dev/null
+"$gt" wait --all 'mod performance.dll: loaded' -t 60 >/dev/null
+tries=0
+until s=$(state state) && [ "$(number "$s" drawn)" -gt 0 ] || [ $tries = 60 ]; do
+    sleep 1
+    tries=$((tries + 1))
+done
+changed=0
+for _ in 1 2 3; do # the pause key ends the deployment, then starts the clock
+    "$gt" cmd control do_pause >/dev/null
+    sleep 3
+    changed=$((changed + $(number "$(state state)" changed)))
+done
+check "a change of the light or the place draws the sky at once" "$changed > 0"
+
+"$gt" cmd control do_pause >/dev/null # the clock stops, so the sky stays the same
+sleep 5
+state state >/dev/null
+sleep 3
+s=$(state state)
+check "the sky leaves out work" "$(number "$s" 'left out') > 20"
+check "but still draws" "$(number "$s" drawn) > 20"
+check "nothing changes while the clock stands" "$(number "$s" changed) == 0"
+check "the frame rate is free" "$(number "$s" 'pacer mode') == 0"
+
+state sky 0 >/dev/null
+state rate 0 >/dev/null
+sleep 1
+state state >/dev/null
+sleep 2
+s=$(state state)
+check "the sky is off" "$(number "$s" 'left out') == 0"
+check "the game holds its pictures again" "$(number "$s" 'pacer mode') > 0"
+
+for turn in 1 2 3 4 5 6 7 8 9 10; do
+    state sky $((turn % 2)) >/dev/null
+    state rate $((turn % 2)) >/dev/null
+    sleep 0.3
+done
+state sky 1 >/dev/null
+state rate 1 >/dev/null
+sleep 1
+state state >/dev/null
+sleep 2
+s=$(state state)
+check "both are on again" "$(number "$s" 'left out') > 10"
+check "and the frame rate is free again" "$(number "$s" 'pacer mode') == 0"
+[ -z "${1:-}" ] || "$gt" shot "$1"
+if "$gt" wait --all 'performance.dll is switched off' -t 1 >/dev/null 2>&1; then
+    echo "FAIL the mod crashed"
+    failed=1
+fi
+exit $failed

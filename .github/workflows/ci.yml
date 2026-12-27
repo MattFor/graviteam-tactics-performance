@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the formatters
+        run: |
+          pipx install clang-format==23.1.0
+          curl -fsSL -o shfmt https://github.com/mvdan/sh/releases/download/v3.14.0/shfmt_v3.14.0_linux_amd64
+          sudo install shfmt /usr/local/bin/
+      - name: clang-format
+        run: git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror
+      - name: Shell
+        run: |
+          shellcheck tests/battle
+          shfmt -d -i 4 -ci -bn tests/battle
+
+  package:
+    name: Build and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MinGW-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64
+      - name: Build
+        # The battle test (tests/battle) needs the game, so it runs on a developer's machine only.
+        run: |
+          cmake --preset mingw -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build --preset mingw
+      - name: Zip
+        # The zip unpacks into the game folder as it is.
+        run: |
+          cmake --install build --prefix dist --strip
+          (cd dist && zip -r ../graviteam-tactics-performance.zip .)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: graviteam-tactics-performance.zip
+          if-no-files-found: error
