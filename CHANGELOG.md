@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1] - 16:12 CET 27-12-2026
+
+### Fixed
+
+- Works with the 27 December 2026 update of Graviteam Tactics: Tunisia 1943 and Mius-Front. The 18 December 2026 build
+  still works.
+
 ## [1.0.0] - 08:57 CET 27-12-2026
 
 ### Added
@@ -8,4 +15,5 @@
 - Free frame rate: each picture is shown at the next refresh of the screen. The game itself holds each one for a whole number of refreshes.
 - A page in the options menu of the mods that switches each part during a battle.
 
+[1.0.1]: https://github.com/MattFor/graviteam-tactics-performance/releases/tag/v1.0.1
 [1.0.0]: https://github.com/MattFor/graviteam-tactics-performance/releases/tag/v1.0.0
