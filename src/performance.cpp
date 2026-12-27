@@ -23,42 +23,65 @@ namespace
 		return *( T* )( ( char* )object + offset );
 	}
 
-	// The functions of the engine that this mod relies on, with a checksum of their code.
+	// The functions of the engine that this mod relies on, with a checksum of their code (Dec 27 2026 and Dec 18 2026).
 	struct code
 	{
 		const char* library;
 		uint32_t    place, size, sum;
 	};
-	const code sky_code[] = {
-		{ "adv_render", 0x1f720, 6166, 0xfa003292 },  // draws the tables of the sky
-		{ "adv_render", 0x63d40, 1193, 0xf4438193 },  // draws one technique over the whole target
-		{ "basic_render", 0x7ded0, 251, 0x8ee5cf85 }, // finds a shader input by its name
-	};
-	const code rate_code[] = {
-		{ "basic_render", 0xa0850, 257, 0x940a2633 },  // sets the mode of the frame pacer
-		{ "basic_render", 0x9e760, 1773, 0x5a7a8857 }, // reads the options of the pacer
-	};
-
-	template <size_t count>
-	bool known( const code ( &list )[count], const char* part )
-	{
-		for ( const code& c : list )
+	const code sky_codes[][3] = {
 		{
-			auto     byte = ( const uint8_t* )gt->module( c.library );
-			auto     pe   = byte ? ( const IMAGE_NT_HEADERS* )( byte + ( ( const IMAGE_DOS_HEADER* )byte )->e_lfanew ) : nullptr;
-			bool     has  = pe && c.place + c.size <= pe->OptionalHeader.SizeOfImage; // another version can be smaller
-			uint32_t sum  = 0x811c9dc5;                                               // FNV-1a
-			for ( uint32_t i = 0; has && i < c.size; ++i )
+				{ "adv_render", 0x1fa50, 6166, 0x6b9155df },  // draws the tables of the sky
+				{ "adv_render", 0x645e0, 1193, 0xc75172ef },  // draws one technique over the whole target
+				{ "basic_render", 0x7e0f0, 251, 0xc40cbea5 }, // finds a shader input by its name
+		},
+		{
+				{ "adv_render", 0x1f720, 6166, 0xfa003292 },
+				{ "adv_render", 0x63d40, 1193, 0xf4438193 },
+				{ "basic_render", 0x7ded0, 251, 0x8ee5cf85 },
+		},
+	};
+	const code rate_codes[][2] = {
+		{
+				{ "basic_render", 0xa0a90, 257, 0x940a2633 },  // sets the mode of the frame pacer
+				{ "basic_render", 0x9e990, 1773, 0xc08d0fa4 }, // reads the options of the pacer
+		},
+		{
+				{ "basic_render", 0xa0850, 257, 0x940a2633 },
+				{ "basic_render", 0x9e760, 1773, 0x5a7a8857 },
+		},
+	};
+	const code *sky_build, *rate_build;
+
+	template <size_t builds, size_t count>
+	const code* known( const code ( &sets )[builds][count], const char* part )
+	{
+		for ( const auto& list : sets )
+		{
+			bool ok = true;
+			for ( const code& c : list )
 			{
-				sum = ( sum ^ byte[c.place + i] ) * 0x01000193;
+				auto     byte = ( const uint8_t* )gt->module( c.library );
+				auto     pe   = byte ? ( const IMAGE_NT_HEADERS* )( byte + ( ( const IMAGE_DOS_HEADER* )byte )->e_lfanew ) : nullptr;
+				bool     has  = pe && c.place + c.size <= pe->OptionalHeader.SizeOfImage; // another version can be smaller
+				uint32_t sum  = 0x811c9dc5;                                               // FNV-1a
+				for ( uint32_t i = 0; has && i < c.size; ++i )
+				{
+					sum = ( sum ^ byte[c.place + i] ) * 0x01000193;
+				}
+				if ( sum != c.sum )
+				{
+					ok = false;
+					break;
+				}
 			}
-			if ( sum != c.sum )
+			if ( ok )
 			{
-				gt->log( "performance: %s is off, this version of the engine is unknown (%s+0x%x)", part, c.library, c.place );
-				return false;
+				return list;
 			}
 		}
-		return true;
+		gt->log( "performance: %s is off, this version of the engine is unknown", part );
+		return nullptr;
 	}
 
 	// The sky: i_defrender draws all its tables again in each frame, also those whose inputs are the same as before.
@@ -139,7 +162,7 @@ namespace
 		char* list   = at<char*>( inputs, 8 );
 		if ( in.list != list )
 		{
-			auto find = ( int ( * )( void*, const char* ) )( ( char* )gt->module( "basic_render" ) + 0x7ded0 );
+			auto find = ( int ( * )( void*, const char* ) )( ( char* )gt->module( "basic_render" ) + sky_build[2].place );
 			in.index  = find( inputs, in.name );
 			in.list   = list;
 		}
@@ -239,7 +262,7 @@ namespace
 		if ( sky && !draw && at<void*>( sky, drawer ) )
 		{
 			void* table = at<void*>( at<void*>( sky, drawer ), 0 );
-			sky_known   = at<char*>( table, 0x18 ) == ( char* )gt->module( "adv_render" ) + 0x63d40;
+			sky_known   = at<char*>( table, 0x18 ) == ( char* )gt->module( "adv_render" ) + sky_build[1].place;
 			if ( !sky_known )
 			{
 				gt->log( "performance: the sky is off, another mod draws it" );
@@ -254,7 +277,7 @@ namespace
 			const uint32_t mode = freed || !at<uint8_t>( render, able ) ? 0 : at<uint32_t>( render, option );
 			if ( at<uint32_t>( render, pacer ) != mode )
 			{
-				auto set_mode = ( void ( * )( void*, uint32_t ) )( ( char* )gt->module( "basic_render" ) + 0xa0850 );
+				auto set_mode = ( void ( * )( void*, uint32_t ) )( ( char* )gt->module( "basic_render" ) + rate_build[0].place );
 				set_mode( &at<uint32_t>( render, pacer ), mode );
 			}
 		}
@@ -291,8 +314,10 @@ int gtm_mod_init( const gtm_api* api )
 		return 1;
 	}
 	gt         = api;
-	sky_known  = known( sky_code, "the sky" );
-	rate_known = known( rate_code, "the free frame rate" );
+	sky_build  = known( sky_codes, "the sky" );
+	rate_build = known( rate_codes, "the free frame rate" );
+	sky_known  = sky_build != nullptr;
+	rate_known = rate_build != nullptr;
 	if ( !sky_known && !rate_known )
 	{
 		return 1;
