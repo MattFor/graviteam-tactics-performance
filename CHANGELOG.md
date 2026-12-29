@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 22:38 CET 29-12-2026
 
 This version needs the modkit 1.5.0 or later.
 
@@ -23,5 +23,6 @@ This version needs the modkit 1.5.0 or later.
 - Free frame rate: each picture is shown at the next refresh of the screen. The game itself holds each one for a whole number of refreshes.
 - A page in the options menu of the mods that switches each part during a battle.
 
+[1.1.0]: https://github.com/MattFor/graviteam-tactics-performance/releases/tag/v1.1.0
 [1.0.1]: https://github.com/MattFor/graviteam-tactics-performance/releases/tag/v1.0.1
 [1.0.0]: https://github.com/MattFor/graviteam-tactics-performance/releases/tag/v1.0.0
