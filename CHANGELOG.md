@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+This version needs the modkit 1.5.0 or later.
+
+### Added
+
+- The mod works with new builds of the game without an update. The 28 December 2026 build works.
+
 ## [1.0.1] - 16:12 CET 27-12-2026
 
 ### Fixed

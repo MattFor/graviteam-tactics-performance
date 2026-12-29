@@ -14,6 +14,7 @@ add_compile_options(-Wall -Wextra -fno-exceptions -fno-rtti)
 add_link_options(-static)
 
 add_library(performance SHARED src/performance.cpp)
+set_source_files_properties(src/performance.cpp PROPERTIES COMPILE_DEFINITIONS "ENGINE_MAP=\"${CMAKE_SOURCE_DIR}/src/engine.map\"" OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/src/engine.map)
 
 # cmake --install build --prefix "<game folder>"
 install(TARGETS performance RUNTIME DESTINATION modkit/mods)

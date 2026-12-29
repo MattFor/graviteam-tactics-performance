@@ -31,7 +31,7 @@ The counter of the game is enlarged in the picture. How it was measured, and wha
 ## Requirements
 
 - Tunisia 1943 or Mius-Front from Steam, on Windows 11 or on Linux with Proton.
-- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.4.0 or later, which loads the mod.
+- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.5.0 or later, which loads the mod.
 
 ## Install
 
